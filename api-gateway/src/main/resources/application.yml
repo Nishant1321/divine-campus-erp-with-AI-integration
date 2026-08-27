@@ -12,11 +12,15 @@ spring:
         - id: auth-service
           uri: ${AUTH_SERVICE_URL:http://localhost:8081}
           predicates:
-            - Path=/api/auth/**,/api/tenants/**,/api/users/**
+            - Path=/api/auth/**,/api/tenants/**,/api/users/**,/api/audit/**,/api/ai/**
         - id: student-service
           uri: ${STUDENT_SERVICE_URL:http://localhost:8082}
           predicates:
             - Path=/api/students/**
+        - id: student-websocket
+          uri: ${STUDENT_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/ws,/ws/**
         - id: course-service
           uri: ${COURSE_SERVICE_URL:http://localhost:8083}
           predicates:

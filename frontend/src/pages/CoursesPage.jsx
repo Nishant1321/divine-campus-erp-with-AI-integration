@@ -1,29 +1,67 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import api from '../api/client'
+import { apiErrorMessage } from '../api/errors'
 import { useAuth } from '../context/AuthContext'
+import { useTenantRealtime } from '../hooks/useTenantRealtime'
+import PageMotion from '../components/PageMotion'
 
 const emptyForm = { courseCode: '', courseName: '', duration: 12, status: 'ACTIVE' }
 
 export default function CoursesPage() {
-  const { canWrite } = useAuth()
+  const { user, canWrite } = useAuth()
+  const isSuper = user?.role === 'SUPER_ADMIN'
+  const [tenants, setTenants] = useState([])
+  const [selectedTenant, setSelectedTenant] = useState(isSuper ? '' : user?.tenantId || '')
   const [courses, setCourses] = useState([])
   const [form, setForm] = useState(emptyForm)
   const [editingId, setEditingId] = useState(null)
   const [error, setError] = useState('')
-
-  const load = async () => {
-    const { data } = await api.get('/api/courses')
-    setCourses(data)
-  }
+  const [live, setLive] = useState(false)
 
   useEffect(() => {
-    load().catch((err) => setError(err.response?.data?.message || 'Failed to load courses'))
-  }, [])
+    if (!isSuper) return
+    api.get('/api/tenants')
+      .then(({ data }) => {
+        const active = data.filter((t) => t.tenantCode !== 'PLATFORM' && t.status === 'ACTIVE')
+        setTenants(active)
+        if (!selectedTenant && active[0]) setSelectedTenant(active[0].tenantCode)
+      })
+      .catch(() => {})
+  }, [isSuper])
+
+  const load = useCallback(async () => {
+    if (isSuper && !selectedTenant) {
+      setCourses([])
+      return
+    }
+    const params = isSuper ? { tenantId: selectedTenant } : {}
+    const { data } = await api.get('/api/courses', { params })
+    setCourses(data)
+  }, [isSuper, selectedTenant])
+
+  useEffect(() => {
+    load().catch((err) => setError(apiErrorMessage(err, 'Failed to load courses')))
+  }, [load])
+
+  useTenantRealtime({
+    onCourseEvent: () => {
+      setLive(true)
+      load().catch(() => {})
+    }
+  })
 
   const onSubmit = async (e) => {
     e.preventDefault()
     setError('')
-    const payload = { ...form, duration: Number(form.duration) }
+    if (isSuper && !selectedTenant) {
+      setError('Select a tenant first')
+      return
+    }
+    const payload = {
+      ...form,
+      duration: Number(form.duration),
+      ...(isSuper ? { tenantId: selectedTenant } : {})
+    }
     try {
       if (editingId) {
         await api.put(`/api/courses/${editingId}`, payload)
@@ -34,7 +72,7 @@ export default function CoursesPage() {
       setEditingId(null)
       await load()
     } catch (err) {
-      setError(err.response?.data?.message || 'Save failed')
+      setError(apiErrorMessage(err, 'Save failed'))
     }
   }
 
@@ -50,17 +88,36 @@ export default function CoursesPage() {
 
   const onDelete = async (id) => {
     if (!window.confirm('Delete this course?')) return
-    await api.delete(`/api/courses/${id}`)
-    await load()
+    setError('')
+    const params = isSuper ? { tenantId: selectedTenant } : {}
+    try {
+      await api.delete(`/api/courses/${id}`, { params })
+      await load()
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Delete failed'))
+    }
   }
 
   return (
-    <section className="panel">
+    <PageMotion as="section" className="panel">
       <div className="panel-head">
         <div>
-          <p className="eyebrow">Course management</p>
+          <p className={`eyebrow ${live ? 'live-badge' : ''}`}>
+            Course management {live ? '· live' : ''}
+          </p>
           <h2>Courses</h2>
         </div>
+        {isSuper && (
+          <label className="tenant-picker">
+            Working tenant
+            <select value={selectedTenant} onChange={(e) => { setSelectedTenant(e.target.value); setEditingId(null); setForm(emptyForm) }}>
+              <option value="">Select tenant</option>
+              {tenants.map((t) => (
+                <option key={t.tenantCode} value={t.tenantCode}>{t.tenantName} ({t.tenantCode})</option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
       {canWrite && (
@@ -72,7 +129,9 @@ export default function CoursesPage() {
             <option value="ACTIVE">ACTIVE</option>
             <option value="INACTIVE">INACTIVE</option>
           </select>
-          <button type="submit">{editingId ? 'Update course' : 'Add course'}</button>
+          <button type="submit" disabled={isSuper && !selectedTenant}>
+            {editingId ? 'Update course' : 'Add course'}
+          </button>
         </form>
       )}
 
@@ -90,23 +149,31 @@ export default function CoursesPage() {
             </tr>
           </thead>
           <tbody>
-            {courses.map((c) => (
-              <tr key={c.id}>
-                <td>{c.courseCode}</td>
-                <td>{c.courseName}</td>
-                <td>{c.duration} months</td>
-                <td>{c.status}</td>
-                {canWrite && (
-                  <td className="actions">
-                    <button type="button" className="linkish" onClick={() => onEdit(c)}>Edit</button>
-                    <button type="button" className="linkish danger" onClick={() => onDelete(c.id)}>Delete</button>
-                  </td>
-                )}
+            {courses.length === 0 ? (
+              <tr>
+                <td colSpan={canWrite ? 5 : 4} className="empty-state">
+                  {isSuper && !selectedTenant ? 'Select a tenant to manage courses.' : 'No courses in this tenant yet.'}
+                </td>
               </tr>
-            ))}
+            ) : (
+              courses.map((c) => (
+                <tr key={c.id}>
+                  <td>{c.courseCode}</td>
+                  <td>{c.courseName}</td>
+                  <td>{c.duration} months</td>
+                  <td>{c.status}</td>
+                  {canWrite && (
+                    <td className="actions">
+                      <button type="button" className="linkish" onClick={() => onEdit(c)}>Edit</button>
+                      <button type="button" className="linkish danger" onClick={() => onDelete(c.id)}>Delete</button>
+                    </td>
+                  )}
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
-    </section>
+    </PageMotion>
   )
 }

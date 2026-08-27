@@ -33,6 +33,28 @@ public class AuthController {
         return ResponseEntity.ok(authService.refresh(request));
     }
 
+    @PostMapping("/signup/tenant")
+    public ResponseEntity<SignupResponse> signupTenant(@Valid @RequestBody SignupTenantRequest request) {
+        return ResponseEntity.status(201).body(authService.signupTenant(request));
+    }
+
+    @PostMapping("/signup/user")
+    public ResponseEntity<SignupResponse> signupUser(@Valid @RequestBody SignupUserRequest request) {
+        return ResponseEntity.status(201).body(authService.signupUser(request));
+    }
+
+    @GetMapping("/signup/tenants")
+    public ResponseEntity<java.util.List<PublicTenantOption>> publicTenants() {
+        return ResponseEntity.ok(authService.listPublicTenants());
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<java.util.Map<String, String>> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request) {
+        authService.changeOwnPassword(request);
+        return ResponseEntity.ok(java.util.Map.of("message", "Password updated"));
+    }
+
     @GetMapping("/me")
     public ResponseEntity<AuthResponse.UserInfo> me() {
         Long userId = TenantContext.getUserId();

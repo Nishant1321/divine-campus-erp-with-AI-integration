@@ -35,11 +35,21 @@ public class SecurityConfig {
                         .authenticationEntryPoint(securityExceptionHandler)
                         .accessDeniedHandler(securityExceptionHandler))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/login", "/api/auth/refresh", "/actuator/health", "/actuator/info").permitAll()
+                        .requestMatchers(
+                                "/api/auth/login",
+                                "/api/auth/refresh",
+                                "/api/auth/signup/**",
+                                "/actuator/health",
+                                "/actuator/info")
+                        .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/tenants/**").hasRole("SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/tenants/**").hasRole("SUPER_ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/tenants/**").hasRole("SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/tenants/**").hasRole("SUPER_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/tenants/**").hasRole("SUPER_ADMIN")
                         .requestMatchers("/api/users/**").hasAnyRole("SUPER_ADMIN", "TENANT_ADMIN")
+                        .requestMatchers("/api/audit/**").authenticated()
+                        .requestMatchers("/api/ai/**").authenticated()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

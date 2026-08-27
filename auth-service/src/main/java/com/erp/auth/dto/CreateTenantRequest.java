@@ -18,4 +18,14 @@ public class CreateTenantRequest {
     @NotBlank
     @Email
     private String email;
+
+    @Email
+    @Size(max = 150)
+    private String adminUsername;
+
+    @Size(max = 150)
+    private String adminName;
+
+    @Size(min = 6, max = 100)
+    private String adminPassword;
 }

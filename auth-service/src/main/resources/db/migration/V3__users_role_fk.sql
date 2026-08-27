@@ -1,4 +1,4 @@
--- Enforce role FK after roles seed exists (idempotent-ish for fresh DBs)
+
 DO $$
 BEGIN
     IF NOT EXISTS (

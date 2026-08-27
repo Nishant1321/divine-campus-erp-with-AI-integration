@@ -24,7 +24,9 @@ public class RabbitMqConfig {
     @Bean
     @ConditionalOnMissingBean(MessageConverter.class)
     public MessageConverter jacksonMessageConverter(ObjectMapper objectMapper) {
-        return new Jackson2JsonMessageConverter(objectMapper);
+        // Ensure Instant and other Java Time types serialize for AuditEvent / domain events
+        ObjectMapper mqMapper = objectMapper.copy().findAndRegisterModules();
+        return new Jackson2JsonMessageConverter(mqMapper);
     }
 
     @Bean

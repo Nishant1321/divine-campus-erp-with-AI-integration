@@ -49,6 +49,14 @@ services:
       RABBITMQ_USER: guest
       RABBITMQ_PASSWORD: guest
       JWT_SECRET: MultiTenantErpJwtSecretKeyMustBeAtLeast256BitsLongForHS256Algorithm!
+      # Gemini AI (optional) — set in .env or shell before `docker compose up`
+      # Without GEMINI_API_KEY, assistant/insights/audit-summary return 503
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.6-flash}
+      GEMINI_BASE_URL: ${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta}
+      # Docker network URLs so CampusContextBuilder can load stats for Gemini
+      STUDENT_SERVICE_URL: http://student-service:8082
+      COURSE_SERVICE_URL: http://course-service:8083
     depends_on:
       postgres:
         condition: service_healthy

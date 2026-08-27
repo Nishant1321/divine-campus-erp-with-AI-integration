@@ -30,6 +30,9 @@ class CourseServiceTest {
     @Mock
     private CourseEventPublisher courseEventPublisher;
 
+    @Mock
+    private com.erp.common.messaging.AuditEventPublisher auditEventPublisher;
+
     @InjectMocks
     private CourseService courseService;
 
@@ -53,7 +56,7 @@ class CourseServiceTest {
                         .courseName("CS").duration(48).status("ACTIVE").build()
         ));
 
-        var result = courseService.findAll();
+        var result = courseService.findAll(null);
         assertEquals(1, result.size());
         assertEquals("COLLEGE001", result.getFirst().getTenantId());
         verify(courseRepository, never()).findByTenantId("COLLEGE002");
@@ -62,7 +65,7 @@ class CourseServiceTest {
     @Test
     void tenantACannotReadTenantBCourseById() {
         when(courseRepository.findByIdAndTenantId(99L, "COLLEGE001")).thenReturn(Optional.empty());
-        ApiException ex = assertThrows(ApiException.class, () -> courseService.findById(99L));
+        ApiException ex = assertThrows(ApiException.class, () -> courseService.findById(99L, null));
         assertEquals(404, ex.getStatus().value());
     }
 

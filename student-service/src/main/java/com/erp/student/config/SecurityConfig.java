@@ -13,6 +13,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 @Configuration
 @EnableWebSecurity
@@ -32,6 +33,11 @@ public class SecurityConfig {
                         .accessDeniedHandler(securityExceptionHandler))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                        // SockJS uses /ws/info, /ws/*/websocket, xhr streams, etc.
+                        .requestMatchers(
+                                new AntPathRequestMatcher("/ws"),
+                                new AntPathRequestMatcher("/ws/**")
+                        ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/students/**").hasAnyRole("SUPER_ADMIN", "TENANT_ADMIN", "USER")
                         .requestMatchers(HttpMethod.POST, "/api/students/**").hasAnyRole("SUPER_ADMIN", "TENANT_ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/students/**").hasAnyRole("SUPER_ADMIN", "TENANT_ADMIN")

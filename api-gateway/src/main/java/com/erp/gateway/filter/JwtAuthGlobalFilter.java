@@ -30,7 +30,9 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
     private static final List<String> PUBLIC_PATHS = List.of(
             "/api/auth/login",
             "/api/auth/refresh",
-            "/actuator/health"
+            "/api/auth/signup",
+            "/actuator/health",
+            "/ws"
     );
 
     private final SecretKey secretKey;
@@ -80,6 +82,9 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
     }
 
     private boolean isPublic(String path) {
+        if (path == null) {
+            return false;
+        }
         return PUBLIC_PATHS.stream().anyMatch(path::startsWith);
     }
 

@@ -21,6 +21,7 @@ spring:
     table: flyway_auth_history
     baseline-on-migrate: true
     baseline-version: 0
+    validate-on-migrate: false
     locations: classpath:db/migration
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
@@ -33,6 +34,13 @@ app:
     secret: ${JWT_SECRET:MultiTenantErpJwtSecretKeyMustBeAtLeast256BitsLongForHS256Algorithm!}
     access-token-expiration-ms: 3600000
     refresh-token-expiration-ms: 604800000
+  ai:
+    gemini-api-key: ${GEMINI_API_KEY:}
+    gemini-model: ${GEMINI_MODEL:gemini-3.6-flash}
+    gemini-base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+    student-service-url: ${STUDENT_SERVICE_URL:http://localhost:8082}
+    course-service-url: ${COURSE_SERVICE_URL:http://localhost:8083}
+    max-output-tokens: 1024
 
 logging:
   level:

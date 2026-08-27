@@ -4,7 +4,9 @@ import com.erp.common.exception.ApiException;
 import com.erp.common.tenant.TenantContext;
 import com.erp.student.dto.StudentRequest;
 import com.erp.student.entity.Student;
+import com.erp.student.messaging.StudentEventPublisher;
 import com.erp.student.repository.StudentRepository;
+import com.erp.student.websocket.TenantRealtimePublisher;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,15 @@ class StudentServiceTest {
 
     @Mock
     private StudentRepository studentRepository;
+
+    @Mock
+    private StudentEventPublisher studentEventPublisher;
+
+    @Mock
+    private com.erp.common.messaging.AuditEventPublisher auditEventPublisher;
+
+    @Mock
+    private TenantRealtimePublisher realtimePublisher;
 
     @InjectMocks
     private StudentService studentService;
@@ -48,7 +59,7 @@ class StudentServiceTest {
                 Student.builder().id(1L).tenantId("COLLEGE001").studentCode("A1").name("Rahul").email("r@a.com").build()
         ));
 
-        var result = studentService.findAll();
+        var result = studentService.findAll(null);
         assertEquals(1, result.size());
         assertEquals("COLLEGE001", result.getFirst().getTenantId());
         verify(studentRepository).findByTenantId("COLLEGE001");
@@ -57,7 +68,7 @@ class StudentServiceTest {
     @Test
     void findByIdRejectsOtherTenantRecord() {
         when(studentRepository.findByIdAndTenantId(99L, "COLLEGE001")).thenReturn(Optional.empty());
-        ApiException ex = assertThrows(ApiException.class, () -> studentService.findById(99L));
+        ApiException ex = assertThrows(ApiException.class, () -> studentService.findById(99L, null));
         assertEquals(404, ex.getStatus().value());
     }
 
@@ -88,6 +99,8 @@ class StudentServiceTest {
         var created = studentService.create(request);
         assertEquals("COLLEGE001", created.getTenantId());
         assertEquals("X1", created.getStudentCode());
+        verify(studentEventPublisher).publish(any());
+        verify(realtimePublisher).publishStudent(any());
     }
 
     @Test
@@ -96,7 +109,7 @@ class StudentServiceTest {
         TenantContext.setRole("TENANT_ADMIN");
         when(studentRepository.findByIdAndTenantId(1L, "COLLEGE002")).thenReturn(Optional.empty());
 
-        ApiException ex = assertThrows(ApiException.class, () -> studentService.findById(1L));
+        ApiException ex = assertThrows(ApiException.class, () -> studentService.findById(1L, null));
         assertEquals(404, ex.getStatus().value());
         verify(studentRepository).findByIdAndTenantId(1L, "COLLEGE002");
         verify(studentRepository, never()).findByIdAndTenantId(1L, "COLLEGE001");

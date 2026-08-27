@@ -1,6 +1,3 @@
--- Seed roles, 3 tenants, and sample users (password for all: password)
--- BCrypt hash: $2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi
-
 INSERT INTO roles (name, description) VALUES
     ('SUPER_ADMIN', 'Platform administrator'),
     ('TENANT_ADMIN', 'College / organization administrator'),

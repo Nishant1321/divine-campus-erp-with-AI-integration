@@ -22,4 +22,7 @@ public class CourseRequest {
 
     @NotBlank
     private String status;
+
+    /** SUPER_ADMIN only — target college for this course */
+    private String tenantId;
 }

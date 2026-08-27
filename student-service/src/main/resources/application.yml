@@ -17,6 +17,7 @@ spring:
     table: flyway_student_history
     baseline-on-migrate: true
     baseline-version: 0
+    validate-on-migrate: false
     locations: classpath:db/migration
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}

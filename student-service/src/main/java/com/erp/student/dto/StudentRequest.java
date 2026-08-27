@@ -23,4 +23,7 @@ public class StudentRequest {
     private String mobile;
 
     private Long courseId;
+
+    /** SUPER_ADMIN only — target college for this student */
+    private String tenantId;
 }

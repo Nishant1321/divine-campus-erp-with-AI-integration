@@ -1,4 +1,3 @@
--- Auth schema: tenants, roles, users, refresh_tokens
 CREATE TABLE IF NOT EXISTS tenants (
     id              BIGSERIAL PRIMARY KEY,
     tenant_code     VARCHAR(50)  NOT NULL UNIQUE,

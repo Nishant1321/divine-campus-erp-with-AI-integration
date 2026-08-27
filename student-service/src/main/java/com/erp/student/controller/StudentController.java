@@ -2,6 +2,7 @@ package com.erp.student.controller;
 
 import com.erp.student.dto.StudentRequest;
 import com.erp.student.dto.StudentResponse;
+import com.erp.student.dto.StudentStatsResponse;
 import com.erp.student.service.StudentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,13 +20,20 @@ public class StudentController {
     private final StudentService studentService;
 
     @GetMapping
-    public ResponseEntity<List<StudentResponse>> list() {
-        return ResponseEntity.ok(studentService.findAll());
+    public ResponseEntity<List<StudentResponse>> list(@RequestParam(required = false) String tenantId) {
+        return ResponseEntity.ok(studentService.findAll(tenantId));
+    }
+
+    @GetMapping("/stats")
+    public ResponseEntity<StudentStatsResponse> stats() {
+        return ResponseEntity.ok(studentService.stats());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<StudentResponse> get(@PathVariable Long id) {
-        return ResponseEntity.ok(studentService.findById(id));
+    public ResponseEntity<StudentResponse> get(
+            @PathVariable Long id,
+            @RequestParam(required = false) String tenantId) {
+        return ResponseEntity.ok(studentService.findById(id, tenantId));
     }
 
     @PostMapping
@@ -39,8 +47,10 @@ public class StudentController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        studentService.delete(id);
+    public ResponseEntity<Void> delete(
+            @PathVariable Long id,
+            @RequestParam(required = false) String tenantId) {
+        studentService.delete(id, tenantId);
         return ResponseEntity.ok().build();
     }
 }
